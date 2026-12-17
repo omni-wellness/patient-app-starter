@@ -1,0 +1,49 @@
+name: Patient app assurance
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '19 6 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: Patient app and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - run: python app.py check
+      - run: python verify.py
+      - run: python verify_checkout.py
+      - run: python verify_patient_starters.py
+      - run: python -m pip install --only-binary=:all: --require-hashes -r assurance/requirements.txt
+      - run: python verify_browser.py
+  models:
+    name: Patient protocol models
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: PATH="$JAVA_HOME_21_X64/bin:$PATH" bash formal/check.sh
+  scan:
+    name: Patient Trivy HIGH and CRITICAL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash assurance/trivy.sh

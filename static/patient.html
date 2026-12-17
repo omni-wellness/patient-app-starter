@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Patient forms · Example Clinic</title>
+  <link rel="stylesheet" href="/patient.css">
+  <script src="/patient.js" type="module"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#075856"/>
+        <path d="M20 11v18M11 20h18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <strong>Example Clinic</strong>
+    </div>
+    <div id="account"></div>
+  </header>
+  <main>
+    <p class="demo">Practice form · Use fictional information only</p>
+    <p id="notice" role="status"></p>
+    <p id="error" role="alert"></p>
+    <div id="view" aria-busy="true"><p>Opening form…</p></div>
+    <noscript>Turn on JavaScript to open this form.</noscript>
+  </main>
+</body>
+</html>

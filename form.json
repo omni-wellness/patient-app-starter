@@ -1,0 +1,12 @@
+{
+  "title": "Your visit preferences",
+  "contract": {
+    "patient": {
+      "destination": "review",
+      "fields": [
+        {"key": "morning", "label": "Would you prefer a morning appointment?", "type": "boolean"},
+        {"key": "preference", "label": "What would make your visit easier?", "type": "text"}
+      ]
+    }
+  }
+}
