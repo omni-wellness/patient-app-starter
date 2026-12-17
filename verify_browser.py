@@ -1,16 +1,35 @@
+import errno
 import json
 import os
 import shutil
 import subprocess
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
+from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 
 from verify import running
+
+
+@contextmanager
+def profile():
+    directory = TemporaryDirectory(prefix="patient-browser-")
+    try:
+        yield directory.name
+    finally:
+        end = time.monotonic() + 5
+        while True:
+            try:
+                directory.cleanup()
+                break
+            except OSError as error:
+                if error.errno != errno.ENOTEMPTY or time.monotonic() >= end:
+                    raise
+                time.sleep(0.1)
 
 
 @contextmanager
@@ -18,7 +37,7 @@ def browser():
     binary = os.getenv("CHROME_BIN") or shutil.which("google-chrome")
     if not binary:
         raise RuntimeError("Set CHROME_BIN to a Chrome or Chromium executable.")
-    with TemporaryDirectory() as directory:
+    with profile() as directory:
         proc = subprocess.Popen(
             [
                 binary,
@@ -45,14 +64,20 @@ def browser():
             with urlopen(f"http://127.0.0.1:{port}/json/list", timeout=5) as response:
                 page = next(p for p in json.load(response) if p["type"] == "page")
             with connect(page["webSocketDebuggerUrl"], proxy=None) as sock:
-                yield sock
+                try:
+                    yield sock
+                finally:
+                    with suppress(ConnectionClosed, subprocess.TimeoutExpired):
+                        sock.send(json.dumps({"id": 0, "method": "Browser.close"}))
+                        proc.wait(timeout=5)
         finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
 
 
 def exercise(server, socket):
