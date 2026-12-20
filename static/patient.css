@@ -4,12 +4,12 @@
   --muted: #466365;
   --teal: #075856;
   --line: #d3e3de;
-  font: 16px/1.52 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font: 100%/1.52 "Avenir Next", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: #f4f8f6;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; overflow-wrap: anywhere; }
 .bar, .brand, .heading, .actions, summary {
   display: flex;
   align-items: center;
@@ -29,8 +29,7 @@ h1, h2 { line-height: 1.18; letter-spacing: -.035em; text-wrap: balance; }
 h1 { font-size: clamp(1.8rem, 3.5vw, 2.55rem); }
 h2 { font-size: 1.35rem; }
 p { color: var(--muted); }
-p:empty { display: none; }
-p + p, h1 + p, h2 + p { margin-top: .6rem; }
+p:not(:empty) + p:not(:empty), h1 + p, h2 + p { margin-top: .6rem; }
 .demo {
   margin-bottom: .85rem;
   color: #835217;
@@ -45,7 +44,7 @@ p + p, h1 + p, h2 + p { margin-top: .6rem; }
   gap: clamp(1rem, 2.6vw, 2rem);
   align-items: start;
 }
-.sheet, dialog {
+.sheet {
   background: white;
   color: var(--ink);
   padding: clamp(1.1rem, 3vw, 2rem);
@@ -80,24 +79,29 @@ button, input, textarea, select {
   padding: .65rem .95rem;
   max-width: 100%;
   background: white;
-  border: 1px solid #a6bdb8;
+  border: 1px solid #617e79;
   border-radius: .65rem;
   color: inherit;
   font: inherit;
 }
-button { font-weight: 600; color: var(--teal); cursor: pointer; }
+button { font-weight: 600; color: var(--teal); cursor: pointer; overflow-wrap: anywhere; }
 button:hover:not(:disabled) { background: #e3f2ef; border-color: var(--teal); }
 button:disabled { background: #edf3f2; border-color: var(--line); color: #506b6e; cursor: default; }
 .primary:not(:disabled) { background: var(--teal); border-color: var(--teal); color: white; }
 .primary:hover:not(:disabled) { background: #063e3d; }
 .danger:not(:disabled) { background: #942833; color: white; border-color: #942833; }
 .danger:hover:not(:disabled) { background: #771923; border-color: #771923; }
-:focus-visible { outline: 3px solid #137988; outline-offset: 3px; }
+:focus-visible, [tabindex="-1"]:focus { outline: 3px solid #137988; outline-offset: 3px; }
+:focus { scroll-margin-block: 3rem; }
 fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
-input, textarea, select, form button { display: block; width: 100%; }
+input, textarea, select, form button { display: block; width: 100%; min-width: 0; }
 form button, .actions { margin-top: 1.4rem; }
 textarea { resize: vertical; }
 label { display: block; font-weight: 600; margin: 1.3rem 0 .35rem; }
+.hint { margin-bottom: .45rem; font-size: .94rem; }
+.problem:not(:empty) { margin: .45rem 0; color: #852531; font-weight: 600; }
+[aria-invalid=true] { border: 2px solid #852531; }
+.unavailable button { margin-top: 1.4rem; }
 summary { padding: .9rem 0; cursor: pointer; font-weight: 600; gap: .65rem; }
 summary::-webkit-details-marker { display: none; }
 summary::after {
@@ -128,12 +132,17 @@ dt { color: var(--muted); font-size: .9rem; font-weight: 600; }
 dt:not(:first-child) { margin-top: .85rem; }
 dd { margin: 0; white-space: pre-wrap; unicode-bidi: plaintext; }
 .actions { justify-content: flex-end; }
-.attention, #error, #notice { padding: .8rem 1rem; border-radius: .65rem; margin-top: 1rem; }
-#notice, #error { margin-block: 1rem; }
+#error:not(:empty), #notice:not(:empty), #warning:not(:empty) {
+  padding: .8rem 1rem;
+  border-radius: .65rem;
+  margin-block: 1rem;
+}
+#warning { background: #fff3da; color: #714614; }
 #notice { background: #dcf3e9; color: var(--teal); }
-dialog { width: min(35rem, 93vw); max-height: 90dvh; }
-dialog::backdrop { background: #092d32a1; }
-dialog .actions { position: sticky; bottom: -1px; padding: .85rem 0; background: white; }
+@media (forced-colors: active) {
+  :focus-visible, [tabindex="-1"]:focus { outline-color: Highlight; }
+  summary::after { border-color: ButtonText; }
+}
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .bar, .brand { gap: .5rem; }
@@ -141,7 +150,11 @@ dialog .actions { position: sticky; bottom: -1px; padding: .85rem 0; background:
   .brand svg { width: 34px; }
   .actions > * { flex: 1 auto; }
   summary { gap: .35rem; font-size: .9rem; }
+  .sheet { padding: 1rem; }
+  input, textarea, select { padding-inline: .5rem; }
 }
 .eligibility { max-width: 38rem; margin: 0 auto; }
 .eligibility .actions { justify-content: start; margin-top: 1.5rem; }
 main:has(.eligibility) .demo { max-width: 38rem; margin-inline: auto; }
+#account:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+#account p { font-size: .9rem; }

@@ -10,7 +10,7 @@ from eligibility import digest, unique
 ROOT = Path(__file__).resolve().parent
 PROFILE = {
     "template": "patient-v1",
-    "assets": "6b75cb45f564786eafe735b7fd31280225d2cafe2d1ea2dbfacb736fef36332c",
+    "assets": "e2d62d57ea8d9fb38da352bf5577c7d04cd62e98720afaffcd4ed841f5603784",
     "access": "verified-adult-or-guardian",
     "fonts": "local",
     "replay": False,

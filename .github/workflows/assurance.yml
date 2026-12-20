@@ -30,6 +30,7 @@ jobs:
       - run: |
           python -m pip install --only-binary=:all: --require-hashes -r assurance/requirements.txt
       - run: python verify_browser.py
+      - run: python verify_accessibility.py
   models:
     name: Patient protocol models
     runs-on: ubuntu-24.04

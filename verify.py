@@ -11,8 +11,9 @@ from template import ROOT, parse, receipt, verify
 
 
 @contextmanager
-def running():
-    project = parse((ROOT / "form.json").read_bytes())
+def running(project=None):
+    if project is None:
+        project = parse((ROOT / "form.json").read_bytes())
     with Server(project, receipt(project)) as server:
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
