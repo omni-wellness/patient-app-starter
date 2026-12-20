@@ -13,6 +13,7 @@ from template import ROOT, answers, assets, exact, parse, receipt, require, veri
 
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 TYPES = {"/": "text/html", "/patient.css": "text/css", "/patient.js": "text/javascript"}
+SESSION_MINUTES = (5, 10, 15, 30, 50)
 
 
 def token():
@@ -31,9 +32,11 @@ class Practice:
         self.sessions = {}
         self.lock = threading.Lock()
 
-    def invite(self, role):
+    def invite(self, role, minutes=15):
         require(role in ("adult", "guardian"))
+        require(type(minutes) is int and 15 <= minutes <= 150)
         now = int(time.time())
+        redeem_by = now + minutes * 60
         code = secrets.token_urlsafe(24)
         member = token()
         grant = dict(
@@ -47,11 +50,13 @@ class Practice:
             proof=token(),
             notice="patient-v1",
             issued=now,
-            expires=now + 900,
+            # The demo issues the grant up front. Redeeming a code never
+            # extends or changes the grant, even for the longest time choice.
+            expires=redeem_by + max(SESSION_MINUTES) * 60,
         )
         if role == "guardian":
             grant.update(dependent=token(), authority=token(), consent=token())
-        self.invites[digest(code)] = (member, grant)
+        self.invites[digest(code)] = (member, grant, redeem_by)
         return code
 
     def purge(self):
@@ -63,21 +68,26 @@ class Practice:
             self.purge()
             verify(self.project, self.checked)
             if path == "/session":
-                exact(data, "role", "notice", "code")
+                require(type(data) is dict)
+                data.setdefault("minutes", SESSION_MINUTES[0])
+                exact(data, "role", "notice", "code", "minutes")
+                minutes = data["minutes"]
+                require(type(minutes) is int and minutes in SESSION_MINUTES)
                 require(type(data["code"]) is str and len(data["code"]) == 32)
                 key = digest(data["code"])
                 if key not in self.invites:
                     raise PermissionError
-                member, grant = self.invites[key]
+                member, grant, redeem_by = self.invites[key]
                 if (
-                    data["role"] != grant["role"]
+                    time.time() >= redeem_by
+                    or data["role"] != grant["role"]
                     or data["notice"] != "patient-v1"
                     or not valid(grant, self.app, self.version, member, self.clinic)
                 ):
                     raise PermissionError
                 del self.invites[key]
                 access = token()
-                seconds = min(300, grant["expires"] - int(time.time()))
+                seconds = min(minutes * 60, grant["expires"] - int(time.time()))
                 require(seconds > 0)
                 self.sessions[digest(access)] = dict(
                     until=time.monotonic() + seconds,
@@ -216,7 +226,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("check", "demo"))
     parser.add_argument("--form", type=Path, default=ROOT / "form.json")
+    parser.add_argument(
+        "--invitation-minutes",
+        type=int,
+        default=15,
+        help="Time to enter the code, from 15 to 150 minutes (default 15)",
+    )
     options = parser.parse_args()
+    if not 15 <= options.invitation_minutes <= 150:
+        parser.error("--invitation-minutes must be between 15 and 150")
     project = parse(options.form.read_bytes())
     checked = receipt(project)
     if options.command == "check":
@@ -224,7 +242,9 @@ def main():
         return
     with Server(project, checked) as server:
         for role in ("adult", "guardian"):
-            print(f"{role.title()} invitation: {server.practice.invite(role)}")
+            code = server.practice.invite(role, options.invitation_minutes)
+            print(f"{role.title()} invitation: {code}")
+        print(f"Enter a code within {options.invitation_minutes} minutes.")
         print(f"Open {server.origin}/ with fictional information only.", flush=True)
         try:
             server.serve_forever()

@@ -80,7 +80,7 @@ def browser():
                     proc.wait()
 
 
-def exercise(server, socket):
+def devtools(socket):
     sequence = 0
     requests = []
 
@@ -111,6 +111,11 @@ def exercise(server, socket):
                 raise RuntimeError("Expected page state was not reached.")
             time.sleep(0.05)
 
+    return call, js, wait, requests
+
+
+def exercise(server, socket):
+    call, js, wait, requests = devtools(socket)
     call("Network.enable")
     call(
         "Emulation.setDeviceMetricsOverride",

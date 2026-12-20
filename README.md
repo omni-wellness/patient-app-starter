@@ -11,7 +11,11 @@ python3.13 app.py check
 python3.13 app.py demo
 ```
 
-Open the printed address in your browser. Choose the adult or guardian option and paste the matching invitation. Try a fictional response, expand its history and sign out. Each code works once and expires after 15 minutes. Sessions last up to five minutes. Closing a tab leaves the in-memory session to expire. Signing out clears its answers immediately. Stop the server with Ctrl+C.
+Open the printed address in your browser. Choose the adult or guardian option and paste the matching invitation. Choose a session length before opening the form. The default is five minutes and the longest option is 50 minutes. Try a fictional response, expand its history and sign out. Closing a tab leaves the in-memory session to expire. Signing out clears its answers immediately. Stop the server with Ctrl+C.
+
+Each code works once. To allow more than the default 15 minutes to enter the code, start the demo with `python3.13 app.py demo --invitation-minutes 150`. Choose any whole number from 15 through 150. This setting only changes the time to redeem an invitation. Picking a longer session still requires a valid grant. Access is checked again on each protected request.
+
+See the [accessibility audit](ACCESSIBILITY.md) for the keyboard path, screen reader results, covered criteria and remaining checks for a deployment.
 
 ## Make a form
 
@@ -44,11 +48,14 @@ python3.13 verify_patient_starters.py
 python3.13 -m venv .venv
 .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r assurance/requirements.txt
 .venv/bin/python verify_browser.py
+.venv/bin/python verify_accessibility.py
 bash formal/check.sh
 bash assurance/trivy.sh
 ```
 
-The browser check uses Chrome at phone width. Set `CHROME_BIN` if `google-chrome` is absent from PATH. CI runs the browser fixture on Linux x86-64 and Python 3.13. The browser test is the only Python step with a third-party dependency. Trivy scans the checkout and test requirement for all HIGH and CRITICAL findings, including unfixed findings. Run it from a clean checkout. The script supports Linux x86-64 and macOS ARM64.
+The browser check uses Chrome at phone width. Set `CHROME_BIN` if `google-chrome` is absent from PATH. CI runs the browser fixture on Linux x86-64 and Python 3.13. The two browser checks share the same Python dependency. Trivy scans the checkout and test requirement for all HIGH and CRITICAL findings, including unfixed findings. Run it from a clean checkout. The script supports Linux x86-64 and macOS ARM64.
+
+The accessibility check drives a separate fictional form in Chrome. It downloads and verifies a pinned copy of axe-core 4.14.1 for testing only. Set `AXE_JS` to a local copy of that version's `axe.min.js` to run offline. The application ships no scanner and makes no requests to the download site.
 
 The [TLA+ suite](formal) uses Java 21, curl and sha256sum. It verifies a pinned TLC jar, downloads it if needed, checks the bounded models, confirms important states are reachable and reproduces six deliberately disabled protections.
 
